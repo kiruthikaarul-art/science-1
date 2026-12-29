@@ -124,7 +124,54 @@
       let selectedMix = [];
       let mixResult = null;
       let mixResultTimer = 0;
+      // Static Lab Obstacles (Level 1 barriers)
       let reactionAnims = [];
+      const OBSTACLES = [
+        { x: 290, y: H - 180, w: 64, h: 48, label: "BARRIER" },
+        { x: W - 354, y: H - 180, w: 64, h: 48, label: "BARRIER" },
+      ];
+
+      function drawObstacles() {
+        for (const ob of OBSTACLES) {
+          ctx.save();
+          // Shadow
+          ctx.fillStyle = "rgba(0,0,0,0.32)";
+          ctx.beginPath();
+          ctx.ellipse(ob.x + ob.w / 2, ob.y + ob.h + 4, ob.w * 0.52, 8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Barrier body
+          ctx.fillStyle = "#1e293b";
+          ctx.strokeStyle = "#fbbf24";
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.roundRect(ob.x, ob.y, ob.w, ob.h, 8);
+          ctx.fill();
+          ctx.stroke();
+          // Diagonal hazard stripes
+          ctx.save();
+          ctx.beginPath();
+          ctx.roundRect(ob.x + 4, ob.y + 4, ob.w - 8, 16, 4);
+          ctx.clip();
+          ctx.fillStyle = "#fbbf24";
+          for (let sx = -16; sx < ob.w + 16; sx += 16) {
+            ctx.beginPath();
+            ctx.moveTo(ob.x + sx, ob.y + 20);
+            ctx.lineTo(ob.x + sx + 8, ob.y + 20);
+            ctx.lineTo(ob.x + sx + 16, ob.y + 4);
+            ctx.lineTo(ob.x + sx + 8, ob.y + 4);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+          // Label
+          ctx.fillStyle = "#fde68a";
+          ctx.font = "700 9px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(ob.label, ob.x + ob.w / 2, ob.y + 34);
+          ctx.restore();
+        }
+      }
 
       // Laboratory Puzzles with Level 1 two-step puzzle first
       const PUZZLES = [
@@ -399,6 +446,20 @@
         const prevY = player.y;
         player.x += (player.targetX - player.x) * Math.min(1, dt * 18);
         player.y += (player.targetY - player.y) * Math.min(1, dt * 18);
+
+        // Collide with static Level 1 obstacles
+        for (const ob of OBSTACLES) {
+          const pw = 34;
+          const ph = 32;
+          const overlapX = player.x + pw > ob.x && player.x - pw < ob.x + ob.w;
+          const overlapY = player.y + ph > ob.y && player.y - ph < ob.y + ob.h;
+          if (overlapX && overlapY) {
+            player.x = prevX;
+            player.y = prevY;
+            player.targetX = prevX;
+            player.targetY = prevY;
+          }
+        }
         player.vx = (player.x - prevX) / Math.max(dt, 0.001);
         player.vy = (player.y - prevY) / Math.max(dt, 0.001);
         if (Math.abs(player.vx) > 20 || Math.abs(player.vy) > 20) {
@@ -1085,6 +1146,7 @@
         }
 
         drawBackground();
+        drawObstacles();
         drops.forEach(drawDrop);
 
         // Expanding glowing reaction rings
