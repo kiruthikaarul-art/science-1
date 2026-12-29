@@ -264,11 +264,22 @@
 
       function combineTwoMaterials(m1, m2) {
         const key = [m1.name, m2.name].sort().join("+");
-        const recipe = MIX_RECIPES[key] || {
-          name: `${m1.name}-${m2.name} Mix!`,
-          color: blendHex(m1.color, m2.color),
-          bonus: 35,
-        };
+        const recipe = MIX_RECIPES[key];
+        if (!recipe) {
+          // Incorrect combination: show clear error message, no points
+          shake = 9;
+          mixResult = {
+            text: `❌ Wrong mix: ${m1.name} + ${m2.name} — Try another pair!`,
+            color: "#fb7185",
+            bonus: 0,
+            isError: true,
+          };
+          mixResultTimer = 3.2;
+          addBurst(player.x, player.y - 10, "#fb7185", 22);
+          addPopup(player.x, player.y - 54, "Invalid Mix! Try again", "#fb7185");
+          beep(190, 95, 0.25, "sawtooth", 0.12);
+          return;
+        }
         score += recipe.bonus;
         player.color = recipe.color;
         player.fill = 0.88;
@@ -276,6 +287,7 @@
           text: `${m1.name} + ${m2.name} = ${recipe.name}`,
           color: recipe.color,
           bonus: recipe.bonus,
+          isError: false,
         };
         mixResultTimer = 3.8;
         addBurst(player.x, player.y - 10, recipe.color, 34);
@@ -1137,7 +1149,7 @@
           ctx.font = "600 15px Fredoka, sans-serif";
           ctx.textAlign = "center";
           ctx.fillStyle = mixResult.color;
-          ctx.fillText(`🧪 ${mixResult.text}  (+${mixResult.bonus})`, W / 2, 89);
+          ctx.fillText(mixResult.isError ? mixResult.text : `🧪 ${mixResult.text}  (+${mixResult.bonus})`, W / 2, 89);
         } else if (selectedMix.length === 1) {
           ctx.fillStyle = "rgba(15,23,42,0.78)";
           ctx.strokeStyle = selectedMix[0].color;
