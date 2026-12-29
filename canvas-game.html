@@ -79,7 +79,7 @@
       }
 
       // Game State
-      const STATE = { MENU: 0, PLAY: 1, OVER: 2 };
+      const STATE = { MENU: 0, PLAY: 1, OVER: 2, BRIEF: 3 };
       let mode = STATE.MENU;
       let score = 0;
       let highScore = Number(localStorage.getItem(HIGH_KEY) || 0);
@@ -194,6 +194,7 @@
         beep(587, 1175, 0.25, "triangle", 0.14);
         puzzleIdx = (puzzleIdx + 1) % PUZZLES.length;
         puzzleProgress = 0;
+        mode = STATE.BRIEF;
       }
 
       const MIX_RECIPES = {
@@ -272,7 +273,8 @@
         if (e.key === "ArrowUp" || k === "w") keys.up = true;
         if (e.key === "ArrowDown" || k === "s") keys.down = true;
         if (e.key === " " || e.key === "Enter") {
-          if (mode !== STATE.PLAY) startGame();
+          if (mode === STATE.BRIEF) mode = STATE.PLAY;
+          else if (mode !== STATE.PLAY) startGame();
         }
       });
       window.addEventListener("keyup", (e) => {
@@ -309,6 +311,11 @@
         if (e.touches[0]) setPointer(e.touches[0].clientX, e.touches[0].clientY);
       }, { passive: true });
       canvas.addEventListener("click", (e) => {
+        if (mode === STATE.BRIEF) {
+          mode = STATE.PLAY;
+          beep(520, 780, 0.12, "triangle", 0.1);
+          return;
+        }
         if (mode !== STATE.PLAY) {
           startGame();
           return;
@@ -340,7 +347,7 @@
       });
 
       function startGame() {
-        mode = STATE.PLAY;
+        mode = STATE.BRIEF;
         score = 0;
         lives = 3;
         combo = 0;
@@ -1195,6 +1202,13 @@
 
         if (mode === STATE.MENU) {
           drawOverlay("ChromaLab: Drop Catch", "Catch glowing drops & stars. Dodge the ☠ bombs! Move with Mouse or ← →", "PLAY");
+        } else if (mode === STATE.BRIEF) {
+          const pz = PUZZLES[puzzleIdx % PUZZLES.length];
+          drawOverlay(
+            `Puzzle #${(puzzleIdx % PUZZLES.length) + 1}`,
+            `${pz.label}  •  Reward: +${pz.reward} pts`,
+            "START PUZZLE"
+          );
         } else if (mode === STATE.OVER) {
           drawOverlay("Lab Overload!", `Score: ${score}  •  Best: ${highScore}`, "PLAY AGAIN");
         }
