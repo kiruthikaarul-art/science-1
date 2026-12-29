@@ -41,11 +41,43 @@
       touch-action: none;
       cursor: none;
     }
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .ctrl-btn {
+      font-family: "Fredoka", system-ui, sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 8px 20px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 999px;
+      color: #f8fafc;
+      background: rgba(15, 23, 42, 0.72);
+      cursor: pointer;
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+    .ctrl-btn:hover {
+      transform: translateY(-2px);
+      background: rgba(56, 189, 248, 0.35);
+    }
+    .ctrl-btn.start { background: linear-gradient(90deg, #06b6d4, #8b5cf6); border: none; }
+    .ctrl-btn.pause { background: rgba(251, 191, 36, 0.25); border-color: #fbbf24; }
+    .ctrl-btn.restart { background: rgba(244, 114, 182, 0.25); border-color: #f472b6; }
   </style>
 </head>
 <body>
-  <div class="frame">
-    <canvas id="game" width="960" height="600"></canvas>
+  <div class="wrapper">
+    <div class="frame">
+      <canvas id="game" width="960" height="600"></canvas>
+    </div>
+    <div class="controls">
+      <button class="ctrl-btn start" id="btnStart">▶ Start</button>
+      <button class="ctrl-btn pause" id="btnPause">⏸ Pause</button>
+      <button class="ctrl-btn restart" id="btnRestart">↻ Restart</button>
+    </div>
   </div>
 
   <script>
@@ -79,7 +111,7 @@
       }
 
       // Game State
-      const STATE = { MENU: 0, PLAY: 1, OVER: 2, BRIEF: 3 };
+      const STATE = { MENU: 0, PLAY: 1, OVER: 2, BRIEF: 3, PAUSED: 4 };
       let mode = STATE.MENU;
       let score = 0;
       let highScore = Number(localStorage.getItem(HIGH_KEY) || 0);
@@ -1441,11 +1473,42 @@
             `${pz.label}  •  Reward: +${pz.reward} pts`,
             "START PUZZLE"
           );
+        } else if (mode === STATE.PAUSED) {
+          drawOverlay("Game Paused", "Take a breather! Click Resume or Start to continue.", "RESUME");
         } else if (mode === STATE.OVER) {
           drawOverlay("Lab Overload!", `Score: ${score}  •  Best: ${highScore}`, "PLAY AGAIN");
         }
         ctx.restore();
       }
+
+      // External Start, Pause & Restart Buttons
+      const btnStart = document.getElementById("btnStart");
+      const btnPause = document.getElementById("btnPause");
+      const btnRestart = document.getElementById("btnRestart");
+
+      btnStart.addEventListener("click", () => {
+        if (mode === STATE.PAUSED || mode === STATE.BRIEF) {
+          mode = STATE.PLAY;
+          btnPause.textContent = "⏸ Pause";
+        } else if (mode !== STATE.PLAY) {
+          startGame();
+        }
+      });
+
+      btnPause.addEventListener("click", () => {
+        if (mode === STATE.PLAY) {
+          mode = STATE.PAUSED;
+          btnPause.textContent = "▶ Resume";
+        } else if (mode === STATE.PAUSED) {
+          mode = STATE.PLAY;
+          btnPause.textContent = "⏸ Pause";
+        }
+      });
+
+      btnRestart.addEventListener("click", () => {
+        btnPause.textContent = "⏸ Pause";
+        startGame();
+      });
 
       let last = performance.now();
       function loop(now) {
