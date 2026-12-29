@@ -92,13 +92,15 @@
       let time = 0;
       let spawnTimer = 0;
 
-      // Player Beaker Cart
+      // Player Scientist Character
       const player = {
         x: W / 2,
-        y: H - 74,
+        y: H - 78,
         w: 92,
         h: 72,
         vx: 0,
+        facing: 1,
+        walkPhase: 0,
         fill: 0.25,
         color: "#38bdf8",
         targetX: W / 2,
@@ -228,7 +230,15 @@
         if (keys.left) player.targetX -= kSpeed * dt;
         if (keys.right) player.targetX += kSpeed * dt;
         player.targetX = Math.max(player.w / 2 + 12, Math.min(W - player.w / 2 - 12, player.targetX));
+        const prevX = player.x;
         player.x += (player.targetX - player.x) * Math.min(1, dt * 18);
+        player.vx = (player.x - prevX) / Math.max(dt, 0.001);
+        if (Math.abs(player.vx) > 20) {
+          player.facing = player.vx > 0 ? 1 : -1;
+          player.walkPhase += dt * 14;
+        } else {
+          player.walkPhase = 0;
+        }
 
         // Combo decay
         if (combo > 0) {
@@ -573,80 +583,157 @@
       }
 
       function drawBeaker() {
-        const { x, y, w, h, fill, color } = player;
-        const left = x - w / 2;
-        const top = y - h / 2;
+        const { x, y, w, h, fill, color, facing, walkPhase } = player;
+        const moving = walkPhase > 0;
+        const bob = moving ? Math.abs(Math.sin(walkPhase)) * -5 : Math.sin(time * 3) * 1.5;
+        const legSwing = moving ? Math.sin(walkPhase) * 9 : 0;
 
         ctx.save();
-        // Shield aura
+        ctx.translate(x, y + bob);
+
+        // Shield aura around scientist
         if (shield) {
           ctx.strokeStyle = "rgba(125,211,252,0.85)";
           ctx.fillStyle = "rgba(56,189,248,0.16)";
           ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.arc(x, y, 64 + Math.sin(time * 6) * 3, 0, Math.PI * 2);
+          ctx.arc(0, -16, 68 + Math.sin(time * 6) * 3, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         }
 
-        // Glow behind liquid
-        const glow = ctx.createRadialGradient(x, y + 6, 8, x, y + 6, 62);
-        glow.addColorStop(0, color + "88");
+        // Glow behind held beaker
+        const glow = ctx.createRadialGradient(0, -6, 8, 0, -6, 62);
+        glow.addColorStop(0, color + "77");
         glow.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(x, y + 6, 62, 0, Math.PI * 2);
+        ctx.arc(0, -6, 62, 0, Math.PI * 2);
         ctx.fill();
 
-        // Clip beaker body
+        // === Scientist Body (behind beaker) ===
+        // Shoes / Legs
+        ctx.fillStyle = "#1e293b";
         ctx.beginPath();
-        ctx.roundRect(left + 6, top, w - 12, h, [6, 6, 16, 16]);
+        ctx.roundRect(-18 - legSwing * 0.5, 22, 14, 14, 6);
+        ctx.roundRect(4 + legSwing * 0.5, 22, 14, 14, 6);
+        ctx.fill();
+
+        // White Lab Coat Torso
+        ctx.fillStyle = "#f1f5f9";
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-24, -22, 48, 48, [14, 14, 10, 10]);
+        ctx.fill();
+        ctx.stroke();
+
+        // Cyan inner shirt tie/stripe
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.moveTo(-6, -22);
+        ctx.lineTo(6, -22);
+        ctx.lineTo(0, 6);
+        ctx.closePath();
+        ctx.fill();
+
+        // Head
+        ctx.fillStyle = "#fde68a";
+        ctx.strokeStyle = "#d97706";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, -48, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Fun Hair
+        ctx.fillStyle = "#6366f1";
+        ctx.beginPath();
+        ctx.arc(0, -54, 22, Math.PI, 0, false);
+        ctx.lineTo(24, -50);
+        ctx.lineTo(14, -64);
+        ctx.lineTo(4, -74);
+        ctx.lineTo(-8, -66);
+        ctx.lineTo(-18, -70);
+        ctx.lineTo(-24, -50);
+        ctx.closePath();
+        ctx.fill();
+
+        // Safety Goggles
+        const gx = facing * 3;
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(-19, -54, 38, 7);
+        ctx.fillStyle = "#38bdf8";
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(-8 + gx, -50, 8, 0, Math.PI * 2);
+        ctx.arc(8 + gx, -50, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Goggle shine
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.beginPath();
+        ctx.arc(-10 + gx, -52, 2.4, 0, Math.PI * 2);
+        ctx.arc(6 + gx, -52, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Smile
+        ctx.strokeStyle = "#92400e";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(gx, -39, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+        ctx.stroke();
+
+        // === Held Reaction Beaker ===
+        const bw = w - 18;
+        const bh = 44;
+        const bLeft = -bw / 2;
+        const bTop = -24;
+
+        ctx.beginPath();
+        ctx.roundRect(bLeft + 4, bTop, bw - 8, bh, [4, 4, 12, 12]);
         ctx.save();
         ctx.clip();
 
         // Liquid fill with wave
-        const liqH = h * fill;
-        const liqY = top + h - liqH;
+        const liqH = bh * fill;
+        const liqY = bTop + bh - liqH;
         ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.moveTo(left, top + h);
-        for (let i = 0; i <= w; i += 8) {
-          const wy = liqY + Math.sin(time * 7 + i * 0.08) * 3.5;
-          ctx.lineTo(left + i, wy);
+        ctx.moveTo(bLeft, bTop + bh);
+        for (let i = 0; i <= bw; i += 8) {
+          const wy = liqY + Math.sin(time * 7 + i * 0.1) * 2.8;
+          ctx.lineTo(bLeft + i, wy);
         }
-        ctx.lineTo(left + w, top + h);
+        ctx.lineTo(bLeft + bw, bTop + bh);
         ctx.closePath();
         ctx.fill();
 
-        // Highlight streak
-        ctx.fillStyle = "rgba(255,255,255,0.22)";
-        ctx.fillRect(left + 16, top + 6, 10, h - 16);
+        ctx.fillStyle = "rgba(255,255,255,0.24)";
+        ctx.fillRect(bLeft + 10, bTop + 4, 8, bh - 10);
         ctx.restore();
 
         // Beaker outline & rim
-        ctx.strokeStyle = "rgba(255,255,255,0.88)";
-        ctx.lineWidth = 4;
+        ctx.strokeStyle = "rgba(255,255,255,0.9)";
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.roundRect(left + 6, top, w - 12, h, [6, 6, 16, 16]);
+        ctx.roundRect(bLeft + 4, bTop, bw - 8, bh, [4, 4, 12, 12]);
         ctx.stroke();
 
         ctx.fillStyle = "rgba(255,255,255,0.35)";
         ctx.beginPath();
-        ctx.roundRect(left, top - 6, w, 10, 5);
+        ctx.roundRect(bLeft, bTop - 4, bw, 7, 4);
         ctx.fill();
         ctx.stroke();
 
-        // Cart wheels
-        ctx.fillStyle = "#475569";
+        // Scientist Gloves holding beaker
+        ctx.fillStyle = "#c084fc";
         ctx.beginPath();
-        ctx.arc(x - 24, top + h + 4, 8, 0, Math.PI * 2);
-        ctx.arc(x + 24, top + h + 4, 8, 0, Math.PI * 2);
+        ctx.arc(bLeft + 2, bTop + bh * 0.55, 7, 0, Math.PI * 2);
+        ctx.arc(bLeft + bw - 2, bTop + bh * 0.55, 7, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = "#cbd5e1";
-        ctx.beginPath();
-        ctx.arc(x - 24, top + h + 4, 3, 0, Math.PI * 2);
-        ctx.arc(x + 24, top + h + 4, 3, 0, Math.PI * 2);
-        ctx.fill();
+
         ctx.restore();
       }
 
