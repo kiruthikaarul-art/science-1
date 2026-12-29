@@ -126,10 +126,12 @@
       let mixResultTimer = 0;
       let reactionAnims = [];
 
-      // Laboratory Puzzles with different objectives
+      // Laboratory Puzzles with Level 1 two-step puzzle first
       const PUZZLES = [
-        { type: "mix", recipe: "Fizzy Volcano!", label: "Puzzle: Combine Soda + Vinegar", reward: 100 },
+        { type: "select", material: "Water", label: "LVL 1 (Step 1/2): Click Water on the shelf", reward: 40 },
+        { type: "mix", recipe: "Salt Solution!", label: "LVL 1 (Step 2/2): Click Salt to mix Salt Solution!", reward: 100 },
         { type: "catch", target: 5, label: "Puzzle: Catch 5 Falling Drops", reward: 80 },
+        { type: "mix", recipe: "Fizzy Volcano!", label: "Puzzle: Combine Soda + Vinegar", reward: 100 },
         { type: "mix", recipe: "Lemonade Mix!", label: "Puzzle: Combine Lemon + Sugar", reward: 120 },
         { type: "combo", target: 4, label: "Puzzle: Reach a 4-Drop Combo (x2)", reward: 100 },
         { type: "mix", recipe: "Bubble Foam!", label: "Puzzle: Combine Soap + Water", reward: 110 },
@@ -273,6 +275,11 @@
           addBurst(mat.x + mat.w / 2, mat.y - mat.h / 2, mat.color, 18);
           addPopup(mat.x + mat.w / 2, mat.y - mat.h - 16, `Added: ${mat.name}`, mat.color);
           beep(520, 780, 0.12, "triangle", 0.12);
+
+          const curPz = PUZZLES[puzzleIdx % PUZZLES.length];
+          if (curPz.type === "select" && mat.name === curPz.material) {
+            completePuzzle();
+          }
 
           if (!selectedMix.some((m) => m.name === mat.name)) {
             selectedMix.push(mat);
