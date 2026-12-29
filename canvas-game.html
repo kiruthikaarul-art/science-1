@@ -348,7 +348,7 @@
         for (let i = 0; i < 3; i++) {
           const lx = 180 + i * 300;
           const cone = ctx.createLinearGradient(lx, 0, lx, 340);
-          cone.addColorStop(0, "rgba(125,211,252,0.22)");
+          cone.addColorStop(0, "rgba(125,211,252,0.2)");
           cone.addColorStop(1, "rgba(125,211,252,0)");
           ctx.fillStyle = cone;
           ctx.beginPath();
@@ -359,6 +359,199 @@
           ctx.closePath();
           ctx.fill();
         }
+
+        // ====== Wall Shelves with Bottles & Flasks ======
+        function drawShelf(sx, sy, sw) {
+          ctx.fillStyle = "#334155";
+          ctx.fillRect(sx, sy, sw, 10);
+          ctx.fillStyle = "#475569";
+          ctx.fillRect(sx, sy, sw, 3);
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(sx + 16, sy + 10, 8, 12);
+          ctx.fillRect(sx + sw - 24, sy + 10, 8, 12);
+        }
+
+        function drawBottle(bx, by, bw, bh, col) {
+          ctx.fillStyle = "rgba(255,255,255,0.16)";
+          ctx.strokeStyle = "rgba(255,255,255,0.42)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(bx, by - bh, bw, bh, [4, 4, 3, 3]);
+          ctx.fill();
+          ctx.stroke();
+          // Liquid
+          ctx.fillStyle = col;
+          ctx.globalAlpha = 0.72;
+          ctx.fillRect(bx + 2, by - bh * 0.62, bw - 4, bh * 0.6 - 2);
+          ctx.globalAlpha = 1;
+          // Neck & cap
+          ctx.fillStyle = "#94a3b8";
+          ctx.fillRect(bx + bw * 0.25, by - bh - 7, bw * 0.5, 7);
+          ctx.fillStyle = "#cbd5e1";
+          ctx.fillRect(bx + bw * 0.2, by - bh - 11, bw * 0.6, 4);
+        }
+
+        function drawMiniFlask(fx, fy, col) {
+          ctx.save();
+          ctx.fillStyle = "rgba(255,255,255,0.14)";
+          ctx.strokeStyle = "rgba(255,255,255,0.42)";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(fx - 5, fy - 34);
+          ctx.lineTo(fx + 5, fy - 34);
+          ctx.lineTo(fx + 5, fy - 22);
+          ctx.lineTo(fx + 16, fy - 3);
+          ctx.quadraticCurveTo(fx + 17, fy, fx + 12, fy);
+          ctx.lineTo(fx - 12, fy);
+          ctx.quadraticCurveTo(fx - 17, fy, fx - 16, fy - 3);
+          ctx.lineTo(fx - 5, fy - 22);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Liquid
+          ctx.fillStyle = col;
+          ctx.globalAlpha = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(fx - 10, fy - 14);
+          ctx.lineTo(fx + 10, fy - 14);
+          ctx.lineTo(fx + 14, fy - 3);
+          ctx.lineTo(fx - 14, fy - 3);
+          ctx.closePath();
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.restore();
+        }
+
+        // Left upper shelf
+        drawShelf(42, 168, 228);
+        drawBottle(62, 168, 22, 34, "#38bdf8");
+        drawBottle(92, 168, 18, 28, "#f472b6");
+        drawMiniFlask(134, 168, "#a855f7");
+        drawBottle(162, 168, 24, 38, "#34d399");
+        drawBottle(194, 168, 20, 30, "#fbbf24");
+        drawBottle(222, 168, 22, 34, "#fb7185");
+
+        // Left lower shelf
+        drawShelf(56, 266, 184);
+        drawMiniFlask(92, 266, "#2dd4bf");
+        // Test tube rack
+        ctx.fillStyle = "#64748b";
+        ctx.fillRect(126, 258, 72, 8);
+        ctx.fillRect(126, 240, 72, 5);
+        ["#fb7185", "#fbbf24", "#34d399", "#38bdf8", "#c084fc"].forEach((c, idx) => {
+          const tx = 134 + idx * 13;
+          ctx.fillStyle = "rgba(255,255,255,0.22)";
+          ctx.fillRect(tx, 226, 8, 32);
+          ctx.fillStyle = c;
+          ctx.globalAlpha = 0.78;
+          ctx.fillRect(tx + 1, 238 + (idx % 2) * 4, 6, 19 - (idx % 2) * 4);
+          ctx.globalAlpha = 1;
+        });
+
+        // Right upper shelf
+        drawShelf(W - 270, 168, 228);
+        drawMiniFlask(W - 230, 168, "#fbbf24");
+        drawBottle(W - 200, 168, 20, 32, "#38bdf8");
+        drawBottle(W - 172, 168, 24, 38, "#f472b6");
+        drawMiniFlask(W - 126, 168, "#34d399");
+        drawBottle(W - 96, 168, 20, 30, "#a855f7");
+        drawBottle(W - 68, 168, 18, 26, "#fb7185");
+
+        // Right lower shelf (Books + Jars)
+        drawShelf(W - 240, 266, 184);
+        [
+          { w: 12, h: 40, c: "#38bdf8" },
+          { w: 10, h: 34, c: "#f472b6" },
+          { w: 14, h: 44, c: "#a855f7" },
+          { w: 11, h: 36, c: "#fbbf24" },
+        ].reduce((bx, book) => {
+          ctx.fillStyle = book.c;
+          ctx.globalAlpha = 0.65;
+          ctx.fillRect(bx, 266 - book.h, book.w, book.h);
+          ctx.globalAlpha = 1;
+          return bx + book.w + 3;
+        }, W - 220);
+        drawBottle(W - 140, 266, 26, 40, "#2dd4bf");
+        drawMiniFlask(W - 90, 266, "#fb7185");
+
+        // ====== Background Lab Tables & Equipment ======
+        const tableY = H - 156;
+        // Left background table
+        ctx.fillStyle = "rgba(30, 41, 59, 0.78)";
+        ctx.fillRect(36, tableY, 270, 14);
+        ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+        ctx.fillRect(54, tableY + 14, 14, 98);
+        ctx.fillRect(274, tableY + 14, 14, 98);
+        // Microscope on left table
+        ctx.save();
+        ctx.translate(106, tableY);
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillRect(-22, -8, 44, 8);
+        ctx.fillStyle = "#cbd5e1";
+        ctx.fillRect(-6, -48, 10, 40);
+        ctx.save();
+        ctx.translate(4, -36);
+        ctx.rotate(-0.45);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillRect(-6, -24, 12, 34);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(-7, -28, 14, 6);
+        ctx.restore();
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(-14, -22, 24, 4);
+        ctx.restore();
+
+        // Bunsen burner + flask on left table
+        ctx.fillStyle = "#64748b";
+        ctx.fillRect(198, tableY - 6, 30, 6);
+        ctx.fillRect(209, tableY - 26, 8, 20);
+        // Animated burner flame
+        ctx.fillStyle = "#f97316";
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.ellipse(213, tableY - 34, 6, 10 + Math.sin(time * 18) * 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#7dd3fc";
+        ctx.beginPath();
+        ctx.ellipse(213, tableY - 32, 3, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        drawMiniFlask(256, tableY, "#34d399");
+
+        // Right background table
+        ctx.fillStyle = "rgba(30, 41, 59, 0.78)";
+        ctx.fillRect(W - 306, tableY, 270, 14);
+        ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+        ctx.fillRect(W - 288, tableY + 14, 14, 98);
+        ctx.fillRect(W - 68, tableY + 14, 14, 98);
+
+        // Lab Monitor / Oscilloscope on right table
+        ctx.fillStyle = "#475569";
+        ctx.fillRect(W - 196, tableY - 12, 32, 12);
+        ctx.fillStyle = "#1e293b";
+        ctx.strokeStyle = "#64748b";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(W - 236, tableY - 76, 112, 66, 8);
+        ctx.fill();
+        ctx.stroke();
+        // Glowing screen
+        ctx.fillStyle = "#082f49";
+        ctx.fillRect(W - 228, tableY - 68, 96, 50);
+        // Animated sine wave
+        ctx.strokeStyle = "#34d399";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let wx = 0; wx <= 92; wx += 4) {
+          const wy = tableY - 43 + Math.sin(time * 5 + wx * 0.16) * 11;
+          if (wx === 0) ctx.moveTo(W - 226 + wx, wy);
+          else ctx.lineTo(W - 226 + wx, wy);
+        }
+        ctx.stroke();
+
+        // Beaker cluster on right table
+        drawBottle(W - 102, tableY, 22, 34, "#a855f7");
+        drawMiniFlask(W - 66, tableY, "#38bdf8");
 
         // Floating bubbles
         for (const b of bgBubbles) {
