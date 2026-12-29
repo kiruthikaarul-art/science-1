@@ -124,10 +124,53 @@
       let selectedMix = [];
       let mixResult = null;
       let mixResultTimer = 0;
-      // Target Mixing Zone in the center of the laboratory
+      // Target Mixing Zone in the center (Level 1) + Two Simultaneous Targets (Level 2)
       const MIX_ZONE = { x: W / 2, y: H - 154, r: 54 };
+      const LVL2_TARGETS = [
+        { id: "A", x: 185, y: H - 220, r: 48, recipe: "Fizzy Volcano!", label: "TARGET A", hint: "Soda + Vinegar", done: false, color: "#fb7185" },
+        { id: "B", x: W - 185, y: H - 220, r: 48, recipe: "Lemonade Mix!", label: "TARGET B", hint: "Lemon + Sugar", done: false, color: "#fde047" },
+      ];
+      // Moving obstacles & dynamic hazards (active in Level 2: puzzleIdx >= 2)
+      const MOVING_BARRIERS = [
+        { x: 310, y: 268, w: 68, h: 24, vx: 115, minX: 220, maxX: W - 288 },
+        { x: 520, y: 368, w: 68, h: 24, vx: -130, minX: 220, maxX: W - 288 },
+      ];
+      const HAZARDS = [
+        { x: 480, y: 315, r: 16, vx: 165, vy: 95, cooldown: 0 },
+      ];
+
+      function isLevel2() {
+        return puzzleIdx >= 2;
+      }
 
       function drawMixZone() {
+        if (isLevel2()) {
+          for (const t of LVL2_TARGETS) {
+            const ready = !t.done && selectedMix.length === 2;
+            const pulse = Math.sin(time * (ready ? 10 : 4)) * 3.5;
+            ctx.save();
+            ctx.translate(t.x, t.y);
+            ctx.fillStyle = t.done ? "rgba(52,211,153,0.28)" : ready ? "rgba(253,224,71,0.24)" : "rgba(15,23,42,0.58)";
+            ctx.strokeStyle = t.done ? "#34d399" : ready ? "#fde047" : t.color;
+            ctx.lineWidth = t.done ? 3.5 : 2.5;
+            ctx.setLineDash(t.done ? [] : [9, 6]);
+            ctx.beginPath();
+            ctx.arc(0, 0, t.r + pulse, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = t.done ? "#a7f3d0" : "#f8fafc";
+            ctx.font = "700 10px Fredoka, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(t.done ? "✓ DONE!" : t.label, 0, -9);
+            ctx.font = "600 9px Fredoka, sans-serif";
+            ctx.fillStyle = t.done ? "#34d399" : t.color;
+            ctx.fillText(t.hint, 0, 7);
+            ctx.restore();
+          }
+          return;
+        }
         const ready = selectedMix.length === 2;
         const pulse = Math.sin(time * (ready ? 10 : 4)) * 4;
         ctx.save();
@@ -416,6 +459,7 @@
         popups = [];
         puzzleIdx = 0;
         puzzleProgress = 0;
+        LVL2_TARGETS.forEach((t) => (t.done = false));
         player.x = W / 2;
         player.y = H - 78;
         player.targetX = W / 2;
@@ -509,13 +553,82 @@
         player.x += (player.targetX - player.x) * Math.min(1, dt * 18);
         player.y += (player.targetY - player.y) * Math.min(1, dt * 18);
 
-        // Trigger combination when player walks into the MIX ZONE with 2 items
+        // Trigger combination when player walks into the active target zone(s)
         if (selectedMix.length === 2) {
-          const dist = Math.hypot(player.x - MIX_ZONE.x, player.y - MIX_ZONE.y);
-          if (dist < MIX_ZONE.r + 22) {
-            const [m1, m2] = selectedMix;
-            selectedMix = [];
-            combineTwoMaterials(m1, m2);
+          if (isLevel2()) {
+            for (const t of LVL2_TARGETS) {
+              if (!t.done && Math.hypot(player.x - t.x, player.y - t.y) < t.r + 22) {
+                const [m1, m2] = selectedMix;
+                const key = [m1.name, m2.name].sort().join("+");
+                const recipe = MIX_RECIPES[key];
+                selectedMix = [];
+                if (recipe && recipe.name === t.recipe) {
+                  t.done = true;
+                  combineTwoMaterials(m1, m2);
+                  if (LVL2_TARGETS.every((x) => x.done)) {
+                    completePuzzle();
+                    LVL2_TARGETS.forEach((x) => (x.done = false));
+                  }
+                } else {
+                  shake = 9;
+                  mixResult = { text: `❌ ${t.label} needs: ${t.hint}!`, color: "#fb7185", bonus: 0, isError: true };
+                  mixResultTimer = 3.2;
+                  addBurst(t.x, t.y, "#fb7185", 20);
+                  beep(190, 95, 0.25, "sawtooth", 0.12);
+                }
+                break;
+              }
+            }
+          } else {
+            const dist = Math.hypot(player.x - MIX_ZONE.x, player.y - MIX_ZONE.y);
+            if (dist < MIX_ZONE.r + 22) {
+              const [m1, m2] = selectedMix;
+              selectedMix = [];
+              combineTwoMaterials(m1, m2);
+            }
+          }
+        }
+
+        // Update Level 2 moving obstacles & dynamic hazards
+        if (isLevel2()) {
+          for (const mb of MOVING_BARRIERS) {
+            mb.x += mb.vx * dt;
+            if (mb.x <= mb.minX || mb.x >= mb.maxX) mb.vx *= -1;
+            const hitX = player.x + 28 > mb.x && player.x - 28 < mb.x + mb.w;
+            const hitY = player.y + 28 > mb.y && player.y - 28 < mb.y + mb.h;
+            if (hitX && hitY) {
+              player.x = prevX;
+              player.y = prevY;
+              player.targetX = prevX;
+              player.targetY = prevY;
+            }
+          }
+          for (const hz of HAZARDS) {
+            if (hz.cooldown > 0) hz.cooldown -= dt;
+            hz.x += hz.vx * dt;
+            hz.y += hz.vy * dt;
+            if (hz.x < 120 || hz.x > W - 120) hz.vx *= -1;
+            if (hz.y < 190 || hz.y > H - 105) hz.vy *= -1;
+            if (hz.cooldown <= 0 && Math.hypot(player.x - hz.x, player.y - hz.y) < hz.r + 30) {
+              hz.cooldown = 1.6;
+              if (shield) {
+                shield = false;
+                addPopup(player.x, player.y - 40, "SHIELD SAVED!", "#7dd3fc");
+              } else {
+                lives--;
+                shake = 12;
+                addBurst(hz.x, hz.y, "#fb7185", 22);
+                addPopup(player.x, player.y - 40, "ZAP! -1 ❤️", "#fb7185");
+                beep(160, 60, 0.25, "sawtooth", 0.14);
+                if (lives <= 0) {
+                  mode = STATE.OVER;
+                  if (score > highScore) {
+                    highScore = score;
+                    localStorage.setItem(HIGH_KEY, String(highScore));
+                  }
+                }
+              }
+            }
           }
         }
 
@@ -1220,6 +1333,39 @@
         drawBackground();
         drawMixZone();
         drawObstacles();
+        if (isLevel2()) {
+          for (const mb of MOVING_BARRIERS) {
+            ctx.save();
+            ctx.fillStyle = "#0f172a";
+            ctx.strokeStyle = "#f97316";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(mb.x, mb.y, mb.w, mb.h, 8);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = "#fb923c";
+            ctx.font = "700 9px Fredoka, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("MOVING", mb.x + mb.w / 2, mb.y + mb.h / 2);
+            ctx.restore();
+          }
+          for (const hz of HAZARDS) {
+            ctx.save();
+            ctx.fillStyle = "#fb7185";
+            ctx.shadowColor = "#fb7185";
+            ctx.shadowBlur = 18;
+            ctx.beginPath();
+            ctx.arc(hz.x, hz.y, hz.r + Math.sin(time * 12) * 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#fff";
+            ctx.font = "bold 14px Fredoka, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("⚡", hz.x, hz.y + 1);
+            ctx.restore();
+          }
+        }
         drops.forEach(drawDrop);
 
         // Expanding glowing reaction rings
