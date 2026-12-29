@@ -124,6 +124,7 @@
       let selectedMix = [];
       let mixResult = null;
       let mixResultTimer = 0;
+      let reactionAnims = [];
 
       const MIX_RECIPES = {
         "Soda+Vinegar": { name: "Fizzy Volcano!", color: "#fb7185", bonus: 50 },
@@ -163,6 +164,18 @@
         mixResultTimer = 3.8;
         addBurst(player.x, player.y - 10, recipe.color, 34);
         addPopup(player.x, player.y - 54, `${recipe.name} +${recipe.bonus}`, recipe.color);
+        reactionAnims.push({ x: player.x, y: player.y - 8, color: recipe.color, r: 18, maxR: 150, life: 1 });
+        for (let i = 0; i < 14; i++) {
+          particles.push({
+            x: player.x + (Math.random() - 0.5) * 44,
+            y: player.y - 26,
+            vx: (Math.random() - 0.5) * 90,
+            vy: -(140 + Math.random() * 190),
+            r: 5 + Math.random() * 6,
+            color: i % 2 === 0 ? recipe.color : "#ffffff",
+            life: 1,
+          });
+        }
         beep(523, 1046, 0.22, "triangle", 0.14);
       }
       let drops = [];
@@ -329,6 +342,12 @@
         if (mixResultTimer > 0) {
           mixResultTimer -= dt;
           if (mixResultTimer <= 0) mixResult = null;
+        }
+        for (let i = reactionAnims.length - 1; i >= 0; i--) {
+          const ra = reactionAnims[i];
+          ra.r += dt * 260;
+          ra.life -= dt * 1.45;
+          if (ra.life <= 0) reactionAnims.splice(i, 1);
         }
 
         if (mode !== STATE.PLAY) return;
@@ -1012,6 +1031,27 @@
 
         drawBackground();
         drops.forEach(drawDrop);
+
+        // Expanding glowing reaction rings
+        for (const ra of reactionAnims) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, ra.life);
+          ctx.strokeStyle = ra.color;
+          ctx.lineWidth = 5 * ra.life + 1;
+          ctx.shadowColor = ra.color;
+          ctx.shadowBlur = 20;
+          ctx.beginPath();
+          ctx.arc(ra.x, ra.y, ra.r, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(ra.x, ra.y, ra.r * 0.7, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
         drawBeaker();
 
         // Particles
