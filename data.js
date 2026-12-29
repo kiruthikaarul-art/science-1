@@ -1,12 +1,12 @@
 const REAGENTS = [
-  { id: "acid", name: "Hydro Acid", formula: "HCl", color: "#a3e635", colorDark: "#4d7c0f" },
-  { id: "base", name: "Aqua Base", formula: "NaOH", color: "#38bdf8", colorDark: "#0284c7" },
-  { id: "crimson", name: "Crimson Dye", formula: "CrO", color: "#fb7185", colorDark: "#be123c" },
-  { id: "solar", name: "Solar Gold", formula: "Au+", color: "#fbbf24", colorDark: "#b45309" },
-  { id: "biolume", name: "Biolume", formula: "Lu2", color: "#2dd4bf", colorDark: "#0f766e" },
-  { id: "plasma", name: "Plasma Salt", formula: "K*", color: "#c084fc", colorDark: "#7e22ce" },
-  { id: "cryo", name: "Cryo Mist", formula: "N2", color: "#7dd3fc", colorDark: "#0369a1" },
-  { id: "verdant", name: "Verdant Oil", formula: "CuS", color: "#34d399", colorDark: "#047857" },
+  { id: "acid", name: "Vinegar", formula: "CH3COOH", color: "#a3e635", colorDark: "#4d7c0f" },
+  { id: "base", name: "Water", formula: "H2O", color: "#38bdf8", colorDark: "#0284c7" },
+  { id: "crimson", name: "Baking Soda", formula: "NaHCO3", color: "#fb7185", colorDark: "#be123c" },
+  { id: "solar", name: "Sugar", formula: "C12H22O11", color: "#fbbf24", colorDark: "#b45309" },
+  { id: "biolume", name: "Soap Solution", formula: "Soap", color: "#2dd4bf", colorDark: "#0f766e" },
+  { id: "plasma", name: "Food Colour", formula: "Dye", color: "#c084fc", colorDark: "#7e22ce" },
+  { id: "cryo", name: "Table Salt", formula: "NaCl", color: "#7dd3fc", colorDark: "#0369a1" },
+  { id: "verdant", name: "Lemon Juice", formula: "Citric", color: "#34d399", colorDark: "#047857" },
 ];
 
 const REACTIONS = [
@@ -239,27 +239,27 @@ const REACTIONS = [
 const MISSIONS = [
   {
     targetId: "fizzy_volcano",
-    hint: "Mix Hydro Acid + Crimson Dye, then press React!",
+    hint: "Mix Vinegar + Baking Soda, then press React!",
   },
   {
     targetId: "neon_slime",
-    hint: "Mix Hydro Acid + Biolume, turn Stir ON, then React!",
+    hint: "Mix Vinegar + Soap Solution, turn Stir ON, then React!",
   },
   {
     targetId: "golden_elixir",
-    hint: "Mix Solar Gold + Aqua Base, turn Heat ON, then React!",
+    hint: "Mix Sugar + Water, turn Heat ON, then React!",
   },
   {
     targetId: "frost_crystal",
-    hint: "Mix Aqua Base + Cryo Mist, turn Cryo ON, then React!",
+    hint: "Mix Water + Table Salt, turn Cryo ON, then React!",
   },
   {
     targetId: "aurora_gel",
-    hint: "Mix Biolume + Cryo Mist + Plasma Salt with Cryo ON.",
+    hint: "Mix Soap Solution + Table Salt + Food Colour with Cryo ON.",
   },
   {
     targetId: "starlight_nectar",
-    hint: "Mix Biolume + Solar Gold + Plasma Salt with Heat & Stir ON!",
+    hint: "Mix Soap Solution + Sugar + Food Colour with Heat & Stir ON!",
   },
 ];
 
