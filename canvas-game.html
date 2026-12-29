@@ -1258,7 +1258,8 @@
 
         ctx.fillStyle = "#7dd3fc";
         ctx.textAlign = "center";
-        ctx.fillText(`LVL ${level}${combo >= 4 ? `  •  x${Math.min(4, 1 + Math.floor(combo / 4))} COMBO` : ""}`, W / 2 - 20, 39);
+        const curLabLevel = isLevel2() ? 2 : 1;
+        ctx.fillText(`LVL ${curLabLevel} • P${Math.min(puzzleIdx + 1, PUZZLES.length)}/${PUZZLES.length}`, W / 2 - 20, 39);
 
         // Countdown Timer
         const secs = Math.ceil(timeLeft);
