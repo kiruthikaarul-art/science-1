@@ -109,6 +109,18 @@
       };
 
       const DROP_COLORS = ["#38bdf8", "#f472b6", "#34d399", "#a855f7", "#fbbf24"];
+      const SHELF_MATERIALS = [
+        { name: "Water", color: "#38bdf8", x: 52, y: 168, w: 28, h: 40 },
+        { name: "Salt", color: "#7dd3fc", x: 112, y: 168, w: 28, h: 36 },
+        { name: "Vinegar", color: "#a3e635", x: 172, y: 168, w: 28, h: 42 },
+        { name: "Soda", color: "#fb7185", x: 232, y: 168, w: 28, h: 38 },
+        { name: "Sugar", color: "#fbbf24", x: W - 266, y: 168, w: 28, h: 38 },
+        { name: "Soap", color: "#2dd4bf", x: W - 206, y: 168, w: 28, h: 42 },
+        { name: "Colour", color: "#c084fc", x: W - 146, y: 168, w: 28, h: 36 },
+        { name: "Lemon", color: "#34d399", x: W - 86, y: 168, w: 28, h: 40 },
+      ];
+      let selectedMaterial = null;
+      let hoveredMaterial = null;
       let drops = [];
       let particles = [];
       let popups = [];
@@ -140,10 +152,24 @@
         if (e.key === "ArrowDown" || k === "s") keys.down = false;
       });
 
-      function setPointer(clientX, clientY) {
+      function getCanvasPos(clientX, clientY) {
         const rect = canvas.getBoundingClientRect();
-        const nx = ((clientX - rect.left) / rect.width) * W;
-        const ny = ((clientY - rect.top) / rect.height) * H;
+        return {
+          x: ((clientX - rect.left) / rect.width) * W,
+          y: ((clientY - rect.top) / rect.height) * H,
+        };
+      }
+
+      function findMaterialAt(cx, cy) {
+        return SHELF_MATERIALS.find(
+          (m) => cx >= m.x - 12 && cx <= m.x + m.w + 12 && cy >= m.y - m.h - 14 && cy <= m.y + 32
+        ) || null;
+      }
+
+      function setPointer(clientX, clientY) {
+        const { x: nx, y: ny } = getCanvasPos(clientX, clientY);
+        hoveredMaterial = findMaterialAt(nx, ny);
+        canvas.style.cursor = hoveredMaterial ? "pointer" : (mode === STATE.PLAY ? "none" : "pointer");
         player.targetX = Math.max(player.w / 2 + 12, Math.min(W - player.w / 2 - 12, nx));
         player.targetY = Math.max(150, Math.min(H - 58, ny));
       }
@@ -151,8 +177,21 @@
       canvas.addEventListener("touchmove", (e) => {
         if (e.touches[0]) setPointer(e.touches[0].clientX, e.touches[0].clientY);
       }, { passive: true });
-      canvas.addEventListener("click", () => {
-        if (mode !== STATE.PLAY) startGame();
+      canvas.addEventListener("click", (e) => {
+        if (mode !== STATE.PLAY) {
+          startGame();
+          return;
+        }
+        const { x: cx, y: cy } = getCanvasPos(e.clientX, e.clientY);
+        const mat = findMaterialAt(cx, cy);
+        if (mat) {
+          selectedMaterial = mat;
+          player.color = mat.color;
+          player.fill = Math.min(0.92, Math.max(player.fill, 0.55));
+          addBurst(mat.x + mat.w / 2, mat.y - mat.h / 2, mat.color, 18);
+          addPopup(mat.x + mat.w / 2, mat.y - mat.h - 16, `Selected: ${mat.name}`, mat.color);
+          beep(520, 780, 0.12, "triangle", 0.12);
+        }
       });
 
       function startGame() {
@@ -472,34 +511,25 @@
 
         // Left upper shelf (Water, Salt, Vinegar, Baking Soda)
         drawShelf(36, 168, 250);
-        drawBottle(52, 168, 28, 40, "#38bdf8", "Water");
-        drawBottle(112, 168, 28, 36, "#7dd3fc", "Salt");
-        drawBottle(172, 168, 28, 42, "#a3e635", "Vinegar");
-        drawBottle(232, 168, 28, 38, "#fb7185", "Soda");
-
-        // Left lower shelf
-        drawShelf(56, 266, 184);
-        drawMiniFlask(92, 266, "#2dd4bf");
-        // Test tube rack
-        ctx.fillStyle = "#64748b";
-        ctx.fillRect(126, 258, 72, 8);
-        ctx.fillRect(126, 240, 72, 5);
-        ["#fb7185", "#fbbf24", "#34d399", "#38bdf8", "#c084fc"].forEach((c, idx) => {
-          const tx = 134 + idx * 13;
-          ctx.fillStyle = "rgba(255,255,255,0.22)";
-          ctx.fillRect(tx, 226, 8, 32);
-          ctx.fillStyle = c;
-          ctx.globalAlpha = 0.78;
-          ctx.fillRect(tx + 1, 238 + (idx % 2) * 4, 6, 19 - (idx % 2) * 4);
-          ctx.globalAlpha = 1;
-        });
-
         // Right upper shelf (Sugar, Soap, Colour, Lemon)
         drawShelf(W - 286, 168, 250);
-        drawBottle(W - 266, 168, 28, 38, "#fbbf24", "Sugar");
-        drawBottle(W - 206, 168, 28, 42, "#2dd4bf", "Soap");
-        drawBottle(W - 146, 168, 28, 36, "#c084fc", "Colour");
-        drawBottle(W - 86, 168, 28, 40, "#34d399", "Lemon");
+
+        for (const m of SHELF_MATERIALS) {
+          const isSel = selectedMaterial && selectedMaterial.name === m.name;
+          const isHov = hoveredMaterial && hoveredMaterial.name === m.name;
+          if (isSel || isHov) {
+            ctx.save();
+            ctx.strokeStyle = isSel ? "#fde047" : "#ffffff";
+            ctx.lineWidth = isSel ? 3 : 2;
+            ctx.shadowColor = m.color;
+            ctx.shadowBlur = 16;
+            ctx.beginPath();
+            ctx.roundRect(m.x - 6, m.y - m.h - 14, m.w + 12, m.h + 44, 10);
+            ctx.stroke();
+            ctx.restore();
+          }
+          drawBottle(m.x, m.y, m.w, m.h, m.color, m.name);
+        }
 
         // Right lower shelf (Books + Jars)
         drawShelf(W - 240, 266, 184);
