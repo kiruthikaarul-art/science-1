@@ -218,15 +218,15 @@
         }
       }
 
-      // Laboratory Puzzles with Level 1 two-step puzzle first
+      // Laboratory Puzzles: Level 1 (2-step intro) -> Level 2 (more challenging)
       const PUZZLES = [
         { type: "select", material: "Water", label: "LVL 1 (Step 1/2): Click Water on the shelf", reward: 40 },
-        { type: "mix", recipe: "Salt Solution!", label: "LVL 1 (Step 2/2): Click Salt to mix Salt Solution!", reward: 100 },
-        { type: "catch", target: 5, label: "Puzzle: Catch 5 Falling Drops", reward: 80 },
-        { type: "mix", recipe: "Fizzy Volcano!", label: "Puzzle: Combine Soda + Vinegar", reward: 100 },
-        { type: "mix", recipe: "Lemonade Mix!", label: "Puzzle: Combine Lemon + Sugar", reward: 120 },
-        { type: "combo", target: 4, label: "Puzzle: Reach a 4-Drop Combo (x2)", reward: 100 },
-        { type: "mix", recipe: "Bubble Foam!", label: "Puzzle: Combine Soap + Water", reward: 110 },
+        { type: "mix", recipe: "Salt Solution!", label: "LVL 1 (Step 2/2): Click Salt & enter MIX ZONE", reward: 100 },
+        { type: "catch", target: 8, label: "LVL 2 (1/4): Catch 8 Falling Drops", reward: 120 },
+        { type: "mix", recipe: "Fizzy Volcano!", label: "LVL 2 (2/4): Combine Soda + Vinegar in MIX ZONE", reward: 140 },
+        { type: "combo", target: 6, label: "LVL 2 (3/4): Reach a 6-Drop Combo", reward: 150 },
+        { type: "mix", recipe: "Lemonade Mix!", label: "LVL 2 (4/4): Combine Lemon + Sugar in MIX ZONE", reward: 160 },
+        { type: "mix", recipe: "Bubble Foam!", label: "LVL 2 (Bonus): Combine Soap + Water in MIX ZONE", reward: 180 },
       ];
       let puzzleIdx = 0;
       let puzzleProgress = 0;
