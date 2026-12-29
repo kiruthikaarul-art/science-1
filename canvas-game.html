@@ -121,6 +121,50 @@
       ];
       let selectedMaterial = null;
       let hoveredMaterial = null;
+      let selectedMix = [];
+      let mixResult = null;
+      let mixResultTimer = 0;
+
+      const MIX_RECIPES = {
+        "Soda+Vinegar": { name: "Fizzy Volcano!", color: "#fb7185", bonus: 50 },
+        "Salt+Water": { name: "Salt Solution!", color: "#7dd3fc", bonus: 40 },
+        "Sugar+Water": { name: "Sweet Syrup!", color: "#fbbf24", bonus: 40 },
+        "Soap+Water": { name: "Bubble Foam!", color: "#2dd4bf", bonus: 45 },
+        "Lemon+Soda": { name: "Citrus Fizz!", color: "#a3e635", bonus: 50 },
+        "Colour+Water": { name: "Rainbow Liquid!", color: "#c084fc", bonus: 45 },
+        "Soap+Vinegar": { name: "Foamy Cleaner!", color: "#34d399", bonus: 45 },
+        "Lemon+Sugar": { name: "Lemonade Mix!", color: "#fde047", bonus: 55 },
+      };
+
+      function blendHex(c1, c2) {
+        const a = parseInt(c1.slice(1), 16);
+        const b = parseInt(c2.slice(1), 16);
+        const r = Math.round(((a >> 16) + (b >> 16)) / 2);
+        const g = Math.round((((a >> 8) & 255) + ((b >> 8) & 255)) / 2);
+        const bl = Math.round(((a & 255) + (b & 255)) / 2);
+        return `rgb(${r},${g},${bl})`;
+      }
+
+      function combineTwoMaterials(m1, m2) {
+        const key = [m1.name, m2.name].sort().join("+");
+        const recipe = MIX_RECIPES[key] || {
+          name: `${m1.name}-${m2.name} Mix!`,
+          color: blendHex(m1.color, m2.color),
+          bonus: 35,
+        };
+        score += recipe.bonus;
+        player.color = recipe.color;
+        player.fill = 0.88;
+        mixResult = {
+          text: `${m1.name} + ${m2.name} = ${recipe.name}`,
+          color: recipe.color,
+          bonus: recipe.bonus,
+        };
+        mixResultTimer = 3.8;
+        addBurst(player.x, player.y - 10, recipe.color, 34);
+        addPopup(player.x, player.y - 54, `${recipe.name} +${recipe.bonus}`, recipe.color);
+        beep(523, 1046, 0.22, "triangle", 0.14);
+      }
       let drops = [];
       let particles = [];
       let popups = [];
@@ -189,8 +233,17 @@
           player.color = mat.color;
           player.fill = Math.min(0.92, Math.max(player.fill, 0.55));
           addBurst(mat.x + mat.w / 2, mat.y - mat.h / 2, mat.color, 18);
-          addPopup(mat.x + mat.w / 2, mat.y - mat.h - 16, `Selected: ${mat.name}`, mat.color);
+          addPopup(mat.x + mat.w / 2, mat.y - mat.h - 16, `Added: ${mat.name}`, mat.color);
           beep(520, 780, 0.12, "triangle", 0.12);
+
+          if (!selectedMix.some((m) => m.name === mat.name)) {
+            selectedMix.push(mat);
+            if (selectedMix.length === 2) {
+              const [m1, m2] = selectedMix;
+              combineTwoMaterials(m1, m2);
+              selectedMix = [];
+            }
+          }
         }
       });
 
@@ -273,6 +326,10 @@
         }
 
         if (shake > 0) shake = Math.max(0, shake - dt * 28);
+        if (mixResultTimer > 0) {
+          mixResultTimer -= dt;
+          if (mixResultTimer <= 0) mixResult = null;
+        }
 
         if (mode !== STATE.PLAY) return;
 
@@ -886,6 +943,33 @@
         ctx.textAlign = "right";
         ctx.fillStyle = "#fb7185";
         ctx.fillText("❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, 3 - lives)), W - 36, 39);
+
+        // Active Mix Slot or Result Banner directly under HUD
+        if (mixResult) {
+          ctx.fillStyle = "rgba(15,23,42,0.88)";
+          ctx.strokeStyle = mixResult.color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(W / 2 - 210, 72, 420, 34, 999);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = "600 15px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = mixResult.color;
+          ctx.fillText(`🧪 ${mixResult.text}  (+${mixResult.bonus})`, W / 2, 89);
+        } else if (selectedMix.length === 1) {
+          ctx.fillStyle = "rgba(15,23,42,0.78)";
+          ctx.strokeStyle = selectedMix[0].color;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(W / 2 - 170, 72, 340, 30, 999);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = "600 14px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#e2e8f0";
+          ctx.fillText(`Mix Slot: ${selectedMix[0].name}  +  [ Pick 2nd Material ]`, W / 2, 87);
+        }
         ctx.restore();
       }
 
