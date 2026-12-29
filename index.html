@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChromaLab — Colourful Science Lab Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Ambient Laboratory Background -->
+  <div class="lab-bg" aria-hidden="true">
+    <div class="lab-wall-glow glow-cyan"></div>
+    <div class="lab-wall-glow glow-magenta"></div>
+    <div class="lab-wall-glow glow-amber"></div>
+    <div class="lab-grid"></div>
+    <div class="hanging-lamps">
+      <div class="lamp lamp-1"><span class="lamp-wire"></span><span class="lamp-shade"></span><span class="lamp-cone"></span></div>
+      <div class="lamp lamp-2"><span class="lamp-wire"></span><span class="lamp-shade"></span><span class="lamp-cone"></span></div>
+      <div class="lamp lamp-3"><span class="lamp-wire"></span><span class="lamp-shade"></span><span class="lamp-cone"></span></div>
+    </div>
+    <div class="bg-bubbles" id="bgBubbles"></div>
+  </div>
+
+  <!-- Particle FX Canvas -->
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+  <!-- Main App Shell -->
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none">
+            <path d="M13 4h10M15 4v9l-7.5 13.5A3 3 0 0 0 10.1 31h15.8a3 3 0 0 0 2.6-4.5L21 13V4" stroke="url(#logoGrad)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M10.5 23.5c2.5-1.5 5 1.5 7.5 0s5 1.5 7.5 0l2.2 4a1.5 1.5 0 0 1-1.3 2.2H9.6a1.5 1.5 0 0 1-1.3-2.2l2.2-4Z" fill="url(#logoGrad)" opacity="0.9"/>
+            <circle cx="15" cy="26" r="1.4" fill="#fff"/>
+            <circle cx="21" cy="27.5" r="1.1" fill="#fff"/>
+            <defs>
+              <linearGradient id="logoGrad" x1="6" y1="4" x2="30" y2="32" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38bdf8"/>
+                <stop offset="0.5" stop-color="#a855f7"/>
+                <stop offset="1" stop-color="#f472b6"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">ChromaLab</h1>
+          <p class="brand-sub">Colourful Chemistry Studio</p>
+        </div>
+      </div>
+
+      <div class="hud-stats">
+        <div class="stat-pill" title="Current Rank">
+          <span class="stat-icon">🧪</span>
+          <div>
+            <span class="stat-label" id="rankName">Lab Intern</span>
+            <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+          </div>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-icon">⭐</span>
+          <div>
+            <span class="stat-value" id="scoreVal">0</span>
+            <span class="stat-caption">Score</span>
+          </div>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-icon">📖</span>
+          <div>
+            <span class="stat-value"><span id="foundCount">0</span>/<span id="totalCount">16</span></span>
+            <span class="stat-caption">Codex</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button class="btn-icon-pill" id="journalBtn" title="Open Discovery Journal">
+          <span>📓</span>
+          <span>Journal</span>
+        </button>
+        <button class="btn-icon-pill" id="soundBtn" title="Toggle Sound">
+          <span id="soundIcon">🔊</span>
+        </button>
+        <button class="btn-icon-pill" id="resetProgressBtn" title="Reset Progress">
+          <span>↺</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Laboratory Stage -->
+    <main class="lab-stage">
+      <!-- Left Panel: Reagents Shelf -->
+      <aside class="panel shelf-panel">
+        <div class="panel-header">
+          <h2>Reagent Shelf</h2>
+          <span class="badge-chip">Tap to Pour</span>
+        </div>
+        <p class="panel-hint">Add up to <strong>3 reagents</strong> into the main flask.</p>
+        <div class="reagent-grid" id="reagentGrid"></div>
+
+        <div class="shelf-footer">
+          <div class="tip-card">
+            <span class="tip-emoji">💡</span>
+            <p id="labTip">Try combining <strong>Aqua Base</strong> + <strong>Hydro Acid</strong> for a classic bubbly reaction!</p>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Panel: Interactive Workbench -->
+      <section class="workbench-panel">
+        <!-- Mission Strip -->
+        <div class="mission-banner" id="missionBanner">
+          <div class="mission-left">
+            <span class="mission-tag" id="missionTag">EXPERIMENT #1</span>
+            <h3 id="missionTitle">Fizzy Volcano</h3>
+            <p id="missionHint">Mix Hydro Acid + Crimson Dye to trigger an eruption.</p>
+          </div>
+          <div class="mission-right">
+            <div class="mission-reward" id="missionReward">+150 XP</div>
+            <button class="btn-ghost-sm" id="skipMissionBtn" title="Next Experiment">Next →</button>
+          </div>
+        </div>
+
+        <!-- Reaction Flask Area -->
+        <div class="reaction-arena" id="reactionArena">
+          <!-- Floating Pour Stream -->
+          <div class="pour-stream" id="pourStream"></div>
+
+          <!-- Status Badges -->
+          <div class="arena-telemetry">
+            <div class="telemetry-chip">
+              <span class="dot" id="tempDot"></span>
+              <span>Temp: <strong id="tempDisplay">22°C</strong></span>
+            </div>
+            <div class="telemetry-chip">
+              <span>Fill: <strong id="fillDisplay">0%</strong></span>
+            </div>
+            <div class="telemetry-chip">
+              <span>Stir: <strong id="stirDisplay">Idle</strong></span>
+            </div>
+          </div>
+
+          <!-- Central Flask SVG + Effects -->
+          <div class="flask-wrap" id="flaskWrap">
+            <div class="flask-aura" id="flaskAura"></div>
+            <div class="steam-layer" id="steamLayer"></div>
+            <div class="frost-overlay" id="frostOverlay"></div>
+
+            <svg class="main-flask" id="mainFlask" viewBox="0 0 260 310" fill="none" role="img" aria-label="Reaction Flask">
+              <defs>
+                <clipPath id="flaskClip">
+                  <path d="M98 48 L162 48 L162 118 L224 238 Q236 266 206 274 L54 274 Q24 266 36 238 L98 118 Z"/>
+                </clipPath>
+                <linearGradient id="glassShine" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="rgba(255,255,255,0.55)"/>
+                  <stop offset="40%" stop-color="rgba(255,255,255,0.08)"/>
+                  <stop offset="100%" stop-color="rgba(255,255,255,0.22)"/>
+                </linearGradient>
+                <linearGradient id="liquidGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" id="liqTopColor" stop-color="#38bdf8"/>
+                  <stop offset="100%" id="liqBotColor" stop-color="#2563eb"/>
+                </linearGradient>
+              </defs>
+
+              <!-- Back glass shadow -->
+              <path d="M98 48 L162 48 L162 118 L224 238 Q236 266 206 274 L54 274 Q24 266 36 238 L98 118 Z"
+                    fill="rgba(15, 23, 42, 0.35)" />
+
+              <!-- Liquid Layer -->
+              <g clip-path="url(#flaskClip)">
+                <g id="liquidGroup" transform="translate(0, 274)">
+                  <path id="liquidWaveBack" d="M0 0 Q65 -10 130 0 T260 0 L260 280 L0 280 Z" fill="rgba(255,255,255,0.18)"/>
+                  <path id="liquidWave" d="M0 0 Q65 10 130 0 T260 0 L260 280 L0 280 Z" fill="url(#liquidGrad)"/>
+                  <g id="flaskBubbles"></g>
+                  <g id="swirlRings" class="swirl-rings"></g>
+                </g>
+              </g>
+
+              <!-- Measurement ticks -->
+              <g stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-linecap="round">
+                <line x1="88" y1="185" x2="106" y2="185"/>
+                <line x1="76" y1="215" x2="96" y2="215"/>
+                <line x1="64" y1="245" x2="88" y2="245"/>
+              </g>
+              <g fill="rgba(255,255,255,0.55)" font-size="11" font-family="Plus Jakarta Sans, sans-serif" font-weight="600">
+                <text x="112" y="189">300ml</text>
+                <text x="102" y="219">200ml</text>
+                <text x="94" y="249">100ml</text>
+              </g>
+
+              <!-- Glass Outline & Specular -->
+              <path d="M98 48 L162 48 L162 118 L224 238 Q236 266 206 274 L54 274 Q24 266 36 238 L98 118 Z"
+                    fill="url(#glassShine)" stroke="rgba(255,255,255,0.78)" stroke-width="4" stroke-linejoin="round"/>
+              <!-- Neck rim -->
+              <rect x="88" y="34" width="84" height="16" rx="8" fill="rgba(255,255,255,0.22)" stroke="rgba(255,255,255,0.85)" stroke-width="3.5"/>
+              <!-- Highlight streak -->
+              <path d="M108 66 L108 118 L55 228" stroke="rgba(255,255,255,0.65)" stroke-width="6" stroke-linecap="round" opacity="0.55"/>
+              <circle cx="52" cy="245" r="4" fill="rgba(255,255,255,0.65)" opacity="0.65"/>
+            </svg>
+
+            <!-- Bunsen Burner Base -->
+            <div class="burner-assembly">
+              <div class="flame" id="burnerFlame">
+                <span class="flame-outer"></span>
+                <span class="flame-inner"></span>
+              </div>
+              <div class="burner-stand"></div>
+              <div class="burner-pipe"></div>
+              <div class="burner-base"></div>
+            </div>
+          </div>
+
+          <!-- Active Mixture Chips -->
+          <div class="mixture-tray" id="mixtureTray">
+            <span class="tray-empty">Flask is empty — select reagents from the shelf</span>
+          </div>
+        </div>
+
+        <!-- Lab Bench Surface -->
+        <div class="bench-surface">
+          <!-- Equipment Controls -->
+          <div class="controls-bar">
+            <button class="equip-btn heat-btn" id="heatBtn">
+              <span class="equip-icon">🔥</span>
+              <span class="equip-label">Heat</span>
+              <span class="equip-state" id="heatState">OFF</span>
+            </button>
+            <button class="equip-btn chill-btn" id="chillBtn">
+              <span class="equip-icon">❄️</span>
+              <span class="equip-label">Cryo</span>
+              <span class="equip-state" id="chillState">OFF</span>
+            </button>
+            <button class="equip-btn stir-btn" id="stirBtn">
+              <span class="equip-icon">🌀</span>
+              <span class="equip-label">Stir</span>
+              <span class="equip-state" id="stirState">OFF</span>
+            </button>
+            <button class="equip-btn react-btn" id="reactBtn">
+              <span class="equip-icon">✨</span>
+              <span class="equip-label">React!</span>
+            </button>
+            <button class="equip-btn flush-btn" id="flushBtn">
+              <span class="equip-icon">💧</span>
+              <span class="equip-label">Flush</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Panel: Latest Discovery & Quick Codex -->
+      <aside class="panel result-panel">
+        <div class="panel-header">
+          <h2>Reaction Log</h2>
+          <span class="badge-chip live-dot">Live</span>
+        </div>
+
+        <div class="latest-result" id="latestResult">
+          <div class="result-placeholder">
+            <span class="result-big-icon">⚗️</span>
+            <h3>Ready to Experiment</h3>
+            <p>Combine reagents, adjust heat or cryo, stir if needed, then press <strong>React!</strong></p>
+          </div>
+        </div>
+
+        <div class="recent-section">
+          <h4>Recent Discoveries</h4>
+          <ul class="recent-list" id="recentList">
+            <li class="recent-empty">No compounds discovered yet.</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Discovery Modal -->
+  <div class="modal-backdrop" id="journalModal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2>📓 Discovery Journal</h2>
+          <p>Collected compounds, rarity tiers, and science facts.</p>
+        </div>
+        <button class="btn-close" id="closeJournalBtn" aria-label="Close Journal">✕</button>
+      </div>
+      <div class="journal-grid" id="journalGrid"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
