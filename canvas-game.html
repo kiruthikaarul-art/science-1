@@ -124,6 +124,51 @@
       let selectedMix = [];
       let mixResult = null;
       let mixResultTimer = 0;
+      // Target Mixing Zone in the center of the laboratory
+      const MIX_ZONE = { x: W / 2, y: H - 154, r: 54 };
+
+      function drawMixZone() {
+        const ready = selectedMix.length === 2;
+        const pulse = Math.sin(time * (ready ? 10 : 4)) * 4;
+        ctx.save();
+        ctx.translate(MIX_ZONE.x, MIX_ZONE.y);
+
+        // Outer glow
+        const g = ctx.createRadialGradient(0, 0, 10, 0, 0, MIX_ZONE.r + 22);
+        g.addColorStop(0, ready ? "rgba(253, 224, 71, 0.38)" : "rgba(56, 189, 248, 0.2)");
+        g.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, MIX_ZONE.r + 22, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Dashed target ring
+        ctx.strokeStyle = ready ? "#fde047" : "#38bdf8";
+        ctx.lineWidth = ready ? 3.5 : 2.5;
+        ctx.setLineDash([10, 7]);
+        ctx.beginPath();
+        ctx.arc(0, 0, MIX_ZONE.r + pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Center pad
+        ctx.fillStyle = "rgba(15, 23, 42, 0.65)";
+        ctx.beginPath();
+        ctx.arc(0, 0, MIX_ZONE.r - 12, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Label
+        ctx.fillStyle = ready ? "#fde047" : "#bae6fd";
+        ctx.font = "700 11px Fredoka, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(ready ? "MIX HERE!" : "MIX ZONE", 0, -5);
+        ctx.font = "500 9px Fredoka, sans-serif";
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillText(ready ? "Walk in!" : `${selectedMix.length}/2 Items`, 0, 10);
+        ctx.restore();
+      }
+
       // Static Lab Obstacles (Level 1 barriers)
       let reactionAnims = [];
       const OBSTACLES = [
@@ -335,12 +380,10 @@
             completePuzzle();
           }
 
-          if (!selectedMix.some((m) => m.name === mat.name)) {
+          if (!selectedMix.some((m) => m.name === mat.name) && selectedMix.length < 2) {
             selectedMix.push(mat);
             if (selectedMix.length === 2) {
-              const [m1, m2] = selectedMix;
-              combineTwoMaterials(m1, m2);
-              selectedMix = [];
+              addPopup(MIX_ZONE.x, MIX_ZONE.y - MIX_ZONE.r - 12, "Walk into MIX ZONE!", "#fde047");
             }
           }
         }
@@ -453,6 +496,16 @@
         const prevY = player.y;
         player.x += (player.targetX - player.x) * Math.min(1, dt * 18);
         player.y += (player.targetY - player.y) * Math.min(1, dt * 18);
+
+        // Trigger combination when player walks into the MIX ZONE with 2 items
+        if (selectedMix.length === 2) {
+          const dist = Math.hypot(player.x - MIX_ZONE.x, player.y - MIX_ZONE.y);
+          if (dist < MIX_ZONE.r + 22) {
+            const [m1, m2] = selectedMix;
+            selectedMix = [];
+            combineTwoMaterials(m1, m2);
+          }
+        }
 
         // Collide with static Level 1 obstacles
         for (const ob of OBSTACLES) {
@@ -1153,6 +1206,7 @@
         }
 
         drawBackground();
+        drawMixZone();
         drawObstacles();
         drops.forEach(drawDrop);
 
