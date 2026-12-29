@@ -90,6 +90,7 @@
       let shield = false;
       let shake = 0;
       let time = 0;
+      let timeLeft = 90;
       let spawnTimer = 0;
 
       // Player Scientist Character
@@ -453,6 +454,7 @@
         level = 1;
         shield = false;
         shake = 0;
+        timeLeft = 90;
         spawnTimer = 0.3;
         drops = [];
         particles = [];
@@ -538,6 +540,18 @@
         }
 
         if (mode !== STATE.PLAY) return;
+
+        // Countdown timer
+        timeLeft = Math.max(0, timeLeft - dt);
+        if (timeLeft <= 0) {
+          mode = STATE.OVER;
+          if (score > highScore) {
+            highScore = score;
+            localStorage.setItem(HIGH_KEY, String(highScore));
+          }
+          beep(180, 70, 0.3, "sawtooth", 0.14);
+          return;
+        }
 
         // Keyboard movement (full 2D across the lab)
         const kSpeed = 600;
@@ -1244,7 +1258,12 @@
 
         ctx.fillStyle = "#7dd3fc";
         ctx.textAlign = "center";
-        ctx.fillText(`LVL ${level}${combo >= 4 ? `  •  x${Math.min(4, 1 + Math.floor(combo / 4))} COMBO` : ""}`, W / 2 + 20, 39);
+        ctx.fillText(`LVL ${level}${combo >= 4 ? `  •  x${Math.min(4, 1 + Math.floor(combo / 4))} COMBO` : ""}`, W / 2 - 20, 39);
+
+        // Countdown Timer
+        const secs = Math.ceil(timeLeft);
+        ctx.fillStyle = secs <= 15 ? "#fb7185" : secs <= 30 ? "#fbbf24" : "#34d399";
+        ctx.fillText(`⏱ ${secs}s`, W / 2 + 125, 39);
 
         ctx.textAlign = "right";
         ctx.fillStyle = "#fb7185";
