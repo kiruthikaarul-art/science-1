@@ -126,6 +126,27 @@
       let mixResultTimer = 0;
       let reactionAnims = [];
 
+      // Laboratory Puzzles with different objectives
+      const PUZZLES = [
+        { type: "mix", recipe: "Fizzy Volcano!", label: "Puzzle: Combine Soda + Vinegar", reward: 100 },
+        { type: "catch", target: 5, label: "Puzzle: Catch 5 Falling Drops", reward: 80 },
+        { type: "mix", recipe: "Lemonade Mix!", label: "Puzzle: Combine Lemon + Sugar", reward: 120 },
+        { type: "combo", target: 4, label: "Puzzle: Reach a 4-Drop Combo (x2)", reward: 100 },
+        { type: "mix", recipe: "Bubble Foam!", label: "Puzzle: Combine Soap + Water", reward: 110 },
+      ];
+      let puzzleIdx = 0;
+      let puzzleProgress = 0;
+
+      function completePuzzle() {
+        const pz = PUZZLES[puzzleIdx % PUZZLES.length];
+        score += pz.reward;
+        addBurst(W / 2, 110, "#fde047", 36);
+        addPopup(W / 2, 130, `PUZZLE SOLVED! +${pz.reward}`, "#fde047");
+        beep(587, 1175, 0.25, "triangle", 0.14);
+        puzzleIdx = (puzzleIdx + 1) % PUZZLES.length;
+        puzzleProgress = 0;
+      }
+
       const MIX_RECIPES = {
         "Soda+Vinegar": { name: "Fizzy Volcano!", color: "#fb7185", bonus: 50 },
         "Salt+Water": { name: "Salt Solution!", color: "#7dd3fc", bonus: 40 },
@@ -177,6 +198,10 @@
           });
         }
         beep(523, 1046, 0.22, "triangle", 0.14);
+        const pz = PUZZLES[puzzleIdx % PUZZLES.length];
+        if (pz.type === "mix" && recipe.name === pz.recipe) {
+          completePuzzle();
+        }
       }
       let drops = [];
       let particles = [];
@@ -273,6 +298,8 @@
         drops = [];
         particles = [];
         popups = [];
+        puzzleIdx = 0;
+        puzzleProgress = 0;
         player.x = W / 2;
         player.y = H - 78;
         player.targetX = W / 2;
@@ -439,6 +466,13 @@
               addBurst(d.x, catchY, d.color, d.kind === "gold" ? 26 : 16);
               addPopup(d.x, catchY - 20, mult > 1 ? `+${pts} (x${mult})` : `+${pts}`, d.color);
               beep(d.kind === "gold" ? 660 : 480 + combo * 18, d.kind === "gold" ? 1120 : 720, 0.12, "sine", 0.1);
+              const pz = PUZZLES[puzzleIdx % PUZZLES.length];
+              if (pz.type === "catch") {
+                puzzleProgress++;
+                if (puzzleProgress >= pz.target) completePuzzle();
+              } else if (pz.type === "combo" && combo >= pz.target) {
+                completePuzzle();
+              }
             }
             continue;
           }
@@ -988,6 +1022,20 @@
           ctx.textAlign = "center";
           ctx.fillStyle = "#e2e8f0";
           ctx.fillText(`Mix Slot: ${selectedMix[0].name}  +  [ Pick 2nd Material ]`, W / 2, 87);
+        } else if (mode === STATE.PLAY) {
+          const pz = PUZZLES[puzzleIdx % PUZZLES.length];
+          const prog = pz.type === "catch" ? ` (${puzzleProgress}/${pz.target})` : pz.type === "combo" ? ` (${Math.min(combo, pz.target)}/${pz.target})` : "";
+          ctx.fillStyle = "rgba(15,23,42,0.76)";
+          ctx.strokeStyle = "#fde047";
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(W / 2 - 190, 72, 380, 30, 999);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = "600 14px Fredoka, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillStyle = "#fde047";
+          ctx.fillText(`🎯 ${pz.label}${prog}  •  +${pz.reward}`, W / 2, 87);
         }
         ctx.restore();
       }
