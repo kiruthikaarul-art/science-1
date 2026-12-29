@@ -111,8 +111,9 @@
       }
 
       // Game State
-      const STATE = { MENU: 0, PLAY: 1, OVER: 2, BRIEF: 3, PAUSED: 4 };
+      const STATE = { MENU: 0, PLAY: 1, OVER: 2, BRIEF: 3, PAUSED: 4, WIN: 5 };
       let mode = STATE.MENU;
+      let winConfetti = [];
       let score = 0;
       let highScore = Number(localStorage.getItem(HIGH_KEY) || 0);
       let lives = 3;
@@ -313,7 +314,23 @@
         addBurst(W / 2, 110, "#fde047", 36);
         addPopup(W / 2, 130, `PUZZLE SOLVED! +${pz.reward}`, "#fde047");
         beep(587, 1175, 0.25, "triangle", 0.14);
-        puzzleIdx = (puzzleIdx + 1) % PUZZLES.length;
+        if (puzzleIdx >= PUZZLES.length - 1) {
+          mode = STATE.WIN;
+          if (score > highScore) {
+            highScore = score;
+            localStorage.setItem(HIGH_KEY, String(highScore));
+          }
+          winConfetti = Array.from({ length: 70 }, () => ({
+            x: Math.random() * W,
+            y: Math.random() * H - H,
+            vy: 80 + Math.random() * 140,
+            vx: (Math.random() - 0.5) * 60,
+            s: 5 + Math.random() * 7,
+            c: DROP_COLORS[Math.floor(Math.random() * DROP_COLORS.length)],
+          }));
+          return;
+        }
+        puzzleIdx++;
         puzzleProgress = 0;
         mode = STATE.BRIEF;
       }
@@ -571,6 +588,17 @@
           if (ra.life <= 0) reactionAnims.splice(i, 1);
         }
 
+        if (mode === STATE.WIN) {
+          for (const c of winConfetti) {
+            c.x += c.vx * dt;
+            c.y += c.vy * dt;
+            if (c.y > H + 20) {
+              c.y = -20;
+              c.x = Math.random() * W;
+            }
+          }
+          return;
+        }
         if (mode !== STATE.PLAY) return;
 
         // Countdown timer
@@ -1475,8 +1503,61 @@
           );
         } else if (mode === STATE.PAUSED) {
           drawOverlay("Game Paused", "Take a breather! Click Resume or Start to continue.", "RESUME");
+        } else if (mode === STATE.WIN) {
+          // Animated Winning Screen with Confetti & Trophy Glow
+          ctx.save();
+          ctx.fillStyle = "rgba(8, 22, 54, 0.78)";
+          ctx.fillRect(0, 0, W, H);
+          for (const c of winConfetti) {
+            ctx.fillStyle = c.c;
+            ctx.fillRect(c.x, c.y, c.s, c.s * 0.65);
+          }
+          ctx.textAlign = "center";
+          ctx.font = `${64 + Math.sin(time * 5) * 6}px sans-serif`;
+          ctx.fillText("🏆", W / 2, H / 2 - 115);
+          ctx.fillStyle = "#fde047";
+          ctx.font = "700 52px Fredoka, sans-serif";
+          ctx.fillText("YOU WIN!", W / 2, H / 2 - 42);
+          ctx.fillStyle = "#a7f3d0";
+          ctx.font = "600 22px Fredoka, sans-serif";
+          ctx.fillText(`Lab Master!  Score: ${score}  •  Best: ${highScore}`, W / 2, H / 2 + 4);
+          const bw = 220, bh = 54;
+          const g = ctx.createLinearGradient(W / 2 - bw / 2, 0, W / 2 + bw / 2, 0);
+          g.addColorStop(0, "#10b981"); g.addColorStop(1, "#38bdf8");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.roundRect(W / 2 - bw / 2, H / 2 + 38, bw, bh, 999);
+          ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.font = "700 22px Fredoka, sans-serif";
+          ctx.textBaseline = "middle";
+          ctx.fillText("PLAY AGAIN", W / 2, H / 2 + 65);
+          ctx.restore();
         } else if (mode === STATE.OVER) {
-          drawOverlay("Lab Overload!", `Score: ${score}  •  Best: ${highScore}`, "PLAY AGAIN");
+          // Animated Losing Screen with pulsing crimson glow
+          ctx.save();
+          const pulse = 0.68 + Math.sin(time * 4) * 0.08;
+          ctx.fillStyle = `rgba(38, 8, 22, ${pulse})`;
+          ctx.fillRect(0, 0, W, H);
+          ctx.textAlign = "center";
+          ctx.font = "58px sans-serif";
+          ctx.fillText("💥", W / 2 + Math.sin(time * 10) * 3, H / 2 - 115);
+          ctx.fillStyle = "#fb7185";
+          ctx.font = "700 50px Fredoka, sans-serif";
+          ctx.fillText("GAME OVER", W / 2, H / 2 - 42);
+          ctx.fillStyle = "#fecdd3";
+          ctx.font = "600 21px Fredoka, sans-serif";
+          ctx.fillText(`Score: ${score}  •  Best: ${highScore}`, W / 2, H / 2 + 4);
+          const bw = 220, bh = 54;
+          ctx.fillStyle = "#e11d48";
+          ctx.beginPath();
+          ctx.roundRect(W / 2 - bw / 2, H / 2 + 38, bw, bh, 999);
+          ctx.fill();
+          ctx.fillStyle = "#fff";
+          ctx.font = "700 22px Fredoka, sans-serif";
+          ctx.textBaseline = "middle";
+          ctx.fillText("TRY AGAIN", W / 2, H / 2 + 65);
+          ctx.restore();
         }
         ctx.restore();
       }
